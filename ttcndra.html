@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTC Ndraa Dev ⚡ - DUAL RESET</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #007bff;
+            --bg: #f0f2f5;
+            --text: #333;
+            --board: #fff;
+            --cell-size: 110px; 
+        }
+
+        @media (max-width: 450px) {
+            :root { --cell-size: 90px; }
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; transition: all 0.3s ease; }
+        body { background-color: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+
+        /* Navbar */
+        .navbar { width: 100%; background: var(--primary); padding: 15px 20px; color: white; display: flex; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.15); position: fixed; top: 0; z-index: 100; }
+        .menu-btn { font-size: 26px; cursor: pointer; margin-right: 20px; }
+        .nav-title { font-size: 1.4rem; font-weight: bold; letter-spacing: 1px; }
+
+        /* Sidebar */
+        .sidebar { position: fixed; left: -280px; top: 0; width: 280px; height: 100%; background: #fff; box-shadow: 5px 0 15px rgba(0,0,0,0.2); z-index: 101; padding-top: 80px; }
+        .sidebar.active { left: 0; }
+        .sidebar-item { padding: 15px 25px; cursor: pointer; border-bottom: 1px solid #eee; font-weight: 600; color: #333; }
+        .sidebar-item:hover { background: #f0f7ff; color: var(--primary); }
+
+        /* Theme Section */
+        .theme-options { padding: 15px 25px; border-bottom: 1px solid #eee; }
+        .theme-label { font-size: 0.9rem; font-weight: bold; margin-bottom: 10px; display: block; }
+        .color-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .color-btn { width: 35px; height: 35px; border-radius: 50%; cursor: pointer; border: 3px solid #ddd; }
+
+        /* Scoreboard */
+        .scoreboard { margin-top: 100px; display: flex; gap: 20px; background: white; padding: 15px 30px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .score-box { text-align: center; }
+        .score-val { font-size: 1.8rem; font-weight: 900; color: var(--primary); }
+
+        /* Game Board */
+        .container { text-align: center; padding: 10px; }
+        .status { font-size: 1.2rem; margin-bottom: 20px; font-weight: 700; padding: 8px 20px; border-radius: 50px; background: white; display: inline-block; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
+        .board { display: grid; grid-template-columns: repeat(3, var(--cell-size)); grid-template-rows: repeat(3, var(--cell-size)); gap: 12px; background: var(--primary); padding: 12px; border-radius: 18px; box-shadow: 0 15px 30px rgba(0,0,0,0.2); }
+        .cell { width: var(--cell-size); height: var(--cell-size); background: var(--board); border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: 3.5rem; font-weight: 900; cursor: pointer; color: var(--primary); user-select: none; }
+        
+        /* Win Effect */
+        .winner-cell { background-color: #28a745 !important; color: white !important; animation: pulse 0.5s infinite alternate; }
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.03); } }
+
+        /* Tombol Controls */
+        .controls { margin-top: 25px; display: flex; gap: 10px; justify-content: center; }
+        .btn { padding: 12px 25px; border: none; border-radius: 50px; cursor: pointer; font-weight: bold; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .btn-reset-game { background: var(--primary); }
+        .btn-reset-score { background: #333; }
+        .btn:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        .footer { margin-top: 40px; padding: 20px; font-size: 0.85rem; color: #777; text-align: center; line-height: 1.5; }
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 100; }
+        .overlay.active { display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <div class="menu-btn" onclick="toggleSidebar()">☰</div>
+        <div class="nav-title">ttc Ndraa Dev ⚡</div>
+    </div>
+
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-item" onclick="resetGame(); toggleSidebar();">🏠 Home / Reset Board</div>
+        <div class="theme-options">
+            <span class="theme-label">Pilih Tema Warna:</span>
+            <div class="color-group">
+                <div class="color-btn" style="background: #007bff;" onclick="setTheme('#007bff')"></div>
+                <div class="color-btn" style="background: #ff4d4d;" onclick="setTheme('#ff4d4d')"></div>
+                <div class="color-btn" style="background: #a020f0;" onclick="setTheme('#a020f0')"></div>
+                <div class="color-btn" style="background: #ffcc00;" onclick="setTheme('#ffcc00')"></div>
+            </div>
+        </div>
+        <div class="sidebar-item" onclick="setMode('pvp', 'Normal')">👥 Player vs Player</div>
+        <div class="sidebar-item" onclick="setMode('pve', 'Easy')">🤖 vs Bot (Easy)</div>
+        <div class="sidebar-item" onclick="setMode('pve', 'Hard')">🔥 vs Bot (Hard)</div>
+    </div>
+
+    <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="scoreboard">
+        <div class="score-box"><div class="score-val" id="scoreX">0</div><div>Player X</div></div>
+        <div style="font-size: 1.5rem; font-weight: 900; align-self: center;">-</div>
+        <div class="score-box"><div class="score-val" id="scoreO">0</div><div>Player O</div></div>
+    </div>
+
+    <div class="container">
+        <div class="status" id="status">Giliran X</div>
+        <div class="board" id="board">
+            <div class="cell" onclick="handleMove(0)"></div>
+            <div class="cell" onclick="handleMove(1)"></div>
+            <div class="cell" onclick="handleMove(2)"></div>
+            <div class="cell" onclick="handleMove(3)"></div>
+            <div class="cell" onclick="handleMove(4)"></div>
+            <div class="cell" onclick="handleMove(5)"></div>
+            <div class="cell" onclick="handleMove(6)"></div>
+            <div class="cell" onclick="handleMove(7)"></div>
+            <div class="cell" onclick="handleMove(8)"></div>
+        </div>
+        <div class="controls">
+            <button class="btn btn-reset-game" onclick="resetGame()">RESET GAME</button>
+            <button class="btn btn-reset-score" onclick="resetScores()">RESET SCORE</button>
+        </div>
+    </div>
+
+    <div class="footer">
+        aplikasi ini dikembangkan oleh ndraapemulawkwkwk
+    </div>
+
+    <script>
+        let board = ["", "", "", "", "", "", "", "", ""];
+        let currentPlayer = "X";
+        let gameActive = true;
+        let gameMode = 'pvp';
+        let difficulty = 'Normal';
+        let scores = { X: 0, O: 0 };
+
+        const cells = document.querySelectorAll('.cell');
+        const statusDisplay = document.getElementById('status');
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); document.getElementById('overlay').classList.toggle('active'); }
+        function setTheme(color) { document.documentElement.style.setProperty('--primary', color); toggleSidebar(); }
+        function setMode(m, d) { gameMode = m; difficulty = d; resetGame(); toggleSidebar(); }
+
+        function handleMove(idx) {
+            if (board[idx] !== "" || !gameActive) return;
+            board[idx] = currentPlayer;
+            cells[idx].innerText = currentPlayer;
+            checkWinner();
+            if (gameActive && gameMode === 'pve' && currentPlayer === "O") setTimeout(aiMove, 400);
+        }
+
+        function checkWinner() {
+            const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            let won = false;
+            for (let c of wins) {
+                if (board[c[0]] && board[c[0]] === board[c[1]] && board[c[0]] === board[c[2]]) {
+                    won = true;
+                    highlightWinner(c);
+                    celebrate();
+                    break;
+                }
+            }
+
+            if (won) {
+                statusDisplay.innerText = `WINNER: ${currentPlayer}! 🏆`;
+                scores[currentPlayer]++;
+                document.getElementById(`score${currentPlayer}`).innerText = scores[currentPlayer];
+                gameActive = false;
+            } else if (!board.includes("")) {
+                statusDisplay.innerText = "DRAW! 🤝";
+                gameActive = false;
+            } else {
+                currentPlayer = currentPlayer === "X" ? "O" : "X";
+                statusDisplay.innerText = `Giliran ${currentPlayer}`;
+            }
+        }
+
+        function highlightWinner(indices) { indices.forEach(i => cells[i].classList.add('winner-cell')); }
+
+        function celebrate() {
+            confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, colors: [getComputedStyle(document.documentElement).getPropertyValue('--primary'), '#ffffff'] });
+        }
+
+        function aiMove() {
+            let move;
+            if (difficulty === 'Easy') {
+                let av = board.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+                move = av[Math.floor(Math.random() * av.length)];
+            } else { move = getBestMove(); }
+            if (move !== undefined) handleMove(move);
+        }
+
+        function getBestMove() {
+            let best = -Infinity; let move;
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === "") { board[i] = "O"; let s = minimax(board, 0, false); board[i] = ""; if (s > best) { best = s; move = i; } }
+            }
+            return move;
+        }
+
+        function minimax(b, d, isM) {
+            let res = checkSilent();
+            if (res) return {O: 10, X: -10, tie: 0}[res];
+            if (isM) {
+                let s = -Infinity;
+                for (let i = 0; i < 9; i++) if (b[i] === "") { b[i] = "O"; s = Math.max(s, minimax(b, d + 1, false)); b[i] = ""; }
+                return s;
+            } else {
+                let s = Infinity;
+                for (let i = 0; i < 9; i++) if (b[i] === "") { b[i] = "X"; s = Math.min(s, minimax(b, d + 1, true)); b[i] = ""; }
+                return s;
+            }
+        }
+
+        function checkSilent() {
+            const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            for (let c of wins) { let v = board[c[0]]; if (v && v === board[c[1]] && v === board[c[2]]) return v; }
+            return board.includes("") ? null : 'tie';
+        }
+
+        function resetGame() {
+            board = ["", "", "", "", "", "", "", "", ""]; currentPlayer = "X"; gameActive = true;
+            statusDisplay.innerText = "Giliran X";
+            cells.forEach(c => { c.innerText = ""; c.classList.remove('winner-cell'); });
+        }
+
+        function resetScores() {
+            scores = { X: 0, O: 0 };
+            document.getElementById('scoreX').innerText = "0";
+            document.getElementById('scoreO').innerText = "0";
+            resetGame();
+        }
+    </script>
+</body>
+</html>
